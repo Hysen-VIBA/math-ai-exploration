@@ -1,0 +1,1909 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="用二次损失函数和梯度下降演示人工智能怎样寻找更好的结果。">
+  <title>人工智能怎样寻找更好的结果｜交互式数学实验</title>
+  <style>
+    :root {
+      --ink: #173042;
+      --ink-soft: #526572;
+      --paper: #f5f4ee;
+      --card: rgba(255, 255, 255, 0.9);
+      --line: #d9dfdc;
+      --navy: #173b54;
+      --teal: #177d76;
+      --teal-soft: #dff3ee;
+      --orange: #e8792e;
+      --orange-soft: #fff0e3;
+      --yellow: #f4c552;
+      --red: #c84738;
+      --red-soft: #feeae6;
+      --shadow: 0 22px 60px rgba(27, 48, 59, 0.1);
+      --radius: 24px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 4%, rgba(244, 197, 82, 0.18), transparent 24rem),
+        radial-gradient(circle at 95% 18%, rgba(23, 125, 118, 0.12), transparent 30rem),
+        var(--paper);
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+      line-height: 1.65;
+    }
+
+    body::before {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background-image:
+        linear-gradient(rgba(23, 59, 84, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(23, 59, 84, 0.035) 1px, transparent 1px);
+      background-size: 34px 34px;
+      mask-image: linear-gradient(to bottom, black, transparent 74%);
+      content: "";
+      pointer-events: none;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .shell {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      margin-top: 22px;
+      padding: clamp(30px, 5vw, 62px);
+      color: white;
+      background:
+        linear-gradient(125deg, rgba(255, 255, 255, 0.06), transparent 42%),
+        var(--navy);
+      border-radius: 34px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero::before,
+    .hero::after {
+      position: absolute;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 50%;
+      content: "";
+    }
+
+    .hero::before {
+      top: -170px;
+      right: -90px;
+      width: 430px;
+      height: 430px;
+    }
+
+    .hero::after {
+      right: 130px;
+      bottom: -180px;
+      width: 340px;
+      height: 340px;
+    }
+
+    .hero-content,
+    .identity-grid {
+      position: relative;
+      z-index: 1;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0 0 16px;
+      color: #bfe7de;
+      font-size: 0.84rem;
+      font-weight: 700;
+      letter-spacing: 0.13em;
+    }
+
+    .eyebrow::before {
+      width: 26px;
+      height: 2px;
+      background: var(--yellow);
+      content: "";
+    }
+
+    h1 {
+      max-width: 850px;
+      margin: 0;
+      font-size: clamp(2.25rem, 6vw, 4.8rem);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.08;
+    }
+
+    .hero-lead {
+      max-width: 720px;
+      margin: 22px 0 0;
+      color: rgba(255, 255, 255, 0.76);
+      font-size: clamp(1rem, 2vw, 1.18rem);
+    }
+
+    .identity-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 38px;
+    }
+
+    .identity {
+      min-height: 90px;
+      padding: 16px 18px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: 18px;
+      backdrop-filter: blur(8px);
+    }
+
+    .identity span {
+      display: block;
+      margin-bottom: 4px;
+      color: rgba(255, 255, 255, 0.56);
+      font-size: 0.76rem;
+      letter-spacing: 0.08em;
+    }
+
+    .identity strong {
+      display: block;
+      font-size: 1rem;
+      line-height: 1.45;
+    }
+
+    main {
+      padding: 24px 0 80px;
+    }
+
+    section {
+      margin-top: 24px;
+      padding: clamp(24px, 4vw, 48px);
+      background: var(--card);
+      border: 1px solid rgba(23, 59, 84, 0.09);
+      border-radius: var(--radius);
+      box-shadow: 0 12px 36px rgba(27, 48, 59, 0.055);
+      backdrop-filter: blur(12px);
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .section-number {
+      display: grid;
+      flex: 0 0 44px;
+      width: 44px;
+      height: 44px;
+      color: white;
+      background: var(--teal);
+      border-radius: 14px;
+      font-weight: 800;
+      place-items: center;
+    }
+
+    .section-heading h2 {
+      margin: 0;
+      font-size: clamp(1.55rem, 3vw, 2.25rem);
+      letter-spacing: -0.025em;
+      line-height: 1.25;
+    }
+
+    .section-heading p {
+      margin: 5px 0 0;
+      color: var(--ink-soft);
+    }
+
+    .intro-grid {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 22px;
+      align-items: stretch;
+    }
+
+    .prose-card {
+      padding: 26px;
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+    }
+
+    .prose-card h3,
+    .formula-panel h3 {
+      margin: 0 0 12px;
+      font-size: 1.14rem;
+    }
+
+    .prose-card p {
+      margin: 0;
+      color: var(--ink-soft);
+    }
+
+    .prose-card p + p {
+      margin-top: 12px;
+    }
+
+    .formula-panel {
+      display: grid;
+      padding: 26px;
+      color: white;
+      background: linear-gradient(145deg, #20536d, #173b54);
+      border-radius: 20px;
+      align-content: center;
+    }
+
+    .formula {
+      margin-top: 10px;
+      font-family: "Cambria Math", "Times New Roman", serif;
+      font-size: clamp(1.35rem, 3vw, 2rem);
+      line-height: 1.35;
+      text-align: center;
+    }
+
+    .formula + .formula {
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .formula small {
+      display: block;
+      margin-top: 4px;
+      color: rgba(255, 255, 255, 0.62);
+      font-family: "Microsoft YaHei", sans-serif;
+      font-size: 0.78rem;
+    }
+
+    .lab-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(310px, 0.85fr);
+      gap: 20px;
+    }
+
+    .plot-card,
+    .control-card {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+    }
+
+    .plot-card {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .card-topline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .card-topline h3 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      color: var(--ink-soft);
+      font-size: 0.78rem;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend i {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    .legend .curve {
+      background: var(--teal);
+    }
+
+    .legend .trail {
+      background: var(--orange);
+    }
+
+    .legend .best {
+      background: var(--yellow);
+      box-shadow: 0 0 0 2px #b48114;
+    }
+
+    .plot-wrap {
+      position: relative;
+      padding: 12px 14px 8px;
+      background:
+        linear-gradient(rgba(23, 59, 84, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(23, 59, 84, 0.025) 1px, transparent 1px),
+        #fbfdfc;
+      background-size: 22px 22px;
+    }
+
+    #plot {
+      display: block;
+      width: 100%;
+      min-height: 370px;
+    }
+
+    .chart-note {
+      min-height: 52px;
+      margin: 0;
+      padding: 12px 22px 17px;
+      color: var(--ink-soft);
+      font-size: 0.86rem;
+    }
+
+    .plot-understanding {
+      margin: auto 22px 26px;
+      padding: 12px 14px;
+      color: #c84738;
+      background: #fff3ef;
+      border-left: 4px solid #c84738;
+      border-radius: 0 10px 10px 0;
+      font-size: 0.84rem;
+      font-weight: 700;
+      line-height: 1.65;
+    }
+
+    .control-card {
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+    }
+
+    .control-card h3 {
+      margin: 0 0 18px;
+      font-size: 1rem;
+    }
+
+    .console-note {
+      margin-left: 8px;
+      color: #7b8d96;
+      font-size: 0.76rem;
+      font-weight: 400;
+    }
+
+    .slider-group + .slider-group {
+      margin-top: 18px;
+    }
+
+    .slider-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 8px;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .value-chip {
+      min-width: 64px;
+      padding: 3px 10px;
+      color: var(--teal);
+      background: var(--teal-soft);
+      border-radius: 999px;
+      font-family: "Consolas", monospace;
+      font-size: 0.84rem;
+      text-align: center;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 7px;
+      margin: 4px 0;
+      accent-color: var(--teal);
+      border-radius: 999px;
+    }
+
+    .range-scale {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 2px;
+      color: #84939b;
+      font-size: 0.7rem;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 18px;
+    }
+
+    .preset {
+      padding: 6px 10px;
+      color: var(--ink-soft);
+      background: #f4f6f4;
+      border: 1px solid #e0e5e2;
+      border-radius: 10px;
+      font-family: "Consolas", monospace;
+      font-size: 0.78rem;
+      transition: 160ms ease;
+    }
+
+    .preset:hover,
+    .preset:focus-visible {
+      color: var(--teal);
+      border-color: #9fcfc7;
+      transform: translateY(-1px);
+    }
+
+    .preset.active {
+      color: white;
+      background: var(--teal);
+      border-color: var(--teal);
+    }
+
+    .button-row {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 8px;
+      margin-top: 20px;
+    }
+
+    button.action {
+      min-height: 42px;
+      padding: 8px 13px;
+      color: white;
+      background: var(--navy);
+      border: 0;
+      border-radius: 12px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      transition: 160ms ease;
+    }
+
+    button.action:hover:not(:disabled) {
+      transform: translateY(-1px);
+      filter: brightness(1.08);
+    }
+
+    button.action.secondary {
+      color: var(--ink);
+      background: #edf1ef;
+    }
+
+    button.action.warm {
+      background: var(--orange);
+    }
+
+    button.action:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    .status-box {
+      margin-top: 18px;
+      padding: 14px;
+      background: var(--teal-soft);
+      border-left: 4px solid var(--teal);
+      border-radius: 12px;
+    }
+
+    .status-box.warning {
+      background: var(--orange-soft);
+      border-color: var(--orange);
+    }
+
+    .status-box.danger {
+      background: var(--red-soft);
+      border-color: var(--red);
+    }
+
+    .status-box.neutral {
+      background: #eef2f5;
+      border-color: #71828e;
+    }
+
+    .status-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.86rem;
+      font-weight: 800;
+    }
+
+    .step-count {
+      color: var(--ink-soft);
+      font-family: "Consolas", monospace;
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+
+    .status-copy {
+      margin: 5px 0 0;
+      color: var(--ink-soft);
+      font-size: 0.8rem;
+      line-height: 1.55;
+    }
+
+    .live-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+      margin-top: 14px;
+    }
+
+    .live-value {
+      min-width: 0;
+      padding: 12px;
+      background: #f8f9f7;
+      border: 1px solid #e6eae7;
+      border-radius: 12px;
+    }
+
+    .live-value span {
+      display: block;
+      color: var(--ink-soft);
+      font-size: 0.7rem;
+    }
+
+    .live-value strong {
+      display: block;
+      overflow: hidden;
+      margin-top: 3px;
+      font-family: "Consolas", monospace;
+      font-size: 1.06rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .live-value.next {
+      color: white;
+      background: var(--navy);
+      border-color: var(--navy);
+    }
+
+    .live-value.next span {
+      color: rgba(255, 255, 255, 0.65);
+    }
+
+    .computation {
+      margin-top: 12px;
+      padding: 11px 13px;
+      color: var(--ink-soft);
+      background: white;
+      border: 1px dashed #b9c5c1;
+      border-radius: 12px;
+      font-family: "Consolas", "Cambria Math", monospace;
+      font-size: 0.76rem;
+      word-break: break-word;
+    }
+
+    .reasoning {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 20px;
+    }
+
+    .reason-card {
+      position: relative;
+      padding: 22px 20px 20px;
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+    }
+
+    .reason-card::after {
+      position: absolute;
+      top: 50%;
+      right: -11px;
+      z-index: 2;
+      display: grid;
+      width: 22px;
+      height: 22px;
+      color: white;
+      background: var(--orange);
+      border-radius: 50%;
+      content: "→";
+      font-size: 0.76rem;
+      place-items: center;
+      transform: translateY(-50%);
+    }
+
+    .reason-card:last-child::after {
+      display: none;
+    }
+
+    .reason-index {
+      display: inline-grid;
+      width: 28px;
+      height: 28px;
+      margin-bottom: 12px;
+      color: var(--teal);
+      background: var(--teal-soft);
+      border-radius: 9px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      place-items: center;
+    }
+
+    .reason-card h3 {
+      margin: 0 0 7px;
+      font-size: 1rem;
+    }
+
+    .reason-card p {
+      margin: 0;
+      color: var(--ink-soft);
+      font-size: 0.86rem;
+    }
+
+    .direction-readout {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 16px;
+      padding: 16px 18px;
+      background: var(--orange-soft);
+      border-radius: 16px;
+    }
+
+    .direction-icon {
+      display: grid;
+      flex: 0 0 42px;
+      width: 42px;
+      height: 42px;
+      color: white;
+      background: var(--orange);
+      border-radius: 13px;
+      font-size: 1.3rem;
+      font-weight: 800;
+      place-items: center;
+    }
+
+    .direction-readout strong {
+      display: block;
+      font-size: 0.93rem;
+    }
+
+    .direction-readout span {
+      display: block;
+      margin-top: 2px;
+      color: var(--ink-soft);
+      font-size: 0.84rem;
+    }
+
+    .convergence-strip {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 18px;
+      align-items: center;
+      margin-bottom: 22px;
+      padding: 22px;
+      color: white;
+      background: var(--navy);
+      border-radius: 18px;
+    }
+
+    .convergence-strip .math {
+      font-family: "Cambria Math", "Times New Roman", serif;
+      font-size: clamp(1.15rem, 2.6vw, 1.65rem);
+      text-align: center;
+    }
+
+    .convergence-strip .arrow {
+      color: var(--yellow);
+      font-size: 1.5rem;
+    }
+
+    .convergence-strip small {
+      display: block;
+      margin-top: 4px;
+      color: rgba(255, 255, 255, 0.61);
+      font-family: "Microsoft YaHei", sans-serif;
+      font-size: 0.75rem;
+    }
+
+    .red-annotation {
+      display: inline-block;
+      margin-top: 13px;
+      padding: 8px 12px;
+      color: #c84738;
+      background: #fff3ef;
+      border: 1px solid #efb0a5;
+      border-radius: 10px;
+      font-family: "Microsoft YaHei", sans-serif;
+      font-size: 0.76rem;
+      font-weight: 700;
+      line-height: 1.55;
+      text-align: left;
+    }
+
+    .compare-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .compare-toolbar p {
+      margin: 0;
+      color: var(--ink-soft);
+      font-size: 0.88rem;
+    }
+
+    button.compare-button {
+      flex: 0 0 auto;
+      padding: 10px 16px;
+      color: white;
+      background: var(--teal);
+      border: 0;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .compare-card {
+      min-width: 0;
+      padding: 16px 14px;
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+    }
+
+    .compare-card.replay {
+      animation: compare-pop 420ms both;
+      animation-delay: calc(var(--delay, 0) * 70ms);
+    }
+
+    @keyframes compare-pop {
+      from {
+        opacity: 0.2;
+        transform: translateY(7px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .compare-rate {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .compare-rate strong {
+      font-family: "Consolas", monospace;
+      font-size: 1.02rem;
+    }
+
+    .mini-badge {
+      padding: 2px 7px;
+      color: var(--teal);
+      background: var(--teal-soft);
+      border-radius: 999px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .compare-card.warning .mini-badge {
+      color: #9a4c0a;
+      background: var(--orange-soft);
+    }
+
+    .compare-card.danger .mini-badge {
+      color: #6946a5;
+      background: #eee7f8;
+    }
+
+    .compare-card.neutral .mini-badge {
+      color: #566774;
+      background: #edf1f3;
+    }
+
+    .mini-sequence {
+      min-height: 52px;
+      margin: 12px 0;
+      color: var(--ink-soft);
+      font-family: "Consolas", monospace;
+      font-size: 0.72rem;
+      line-height: 1.55;
+      word-break: break-word;
+    }
+
+    .compare-metric {
+      padding-top: 9px;
+      border-top: 1px solid #e7ebe8;
+      color: var(--ink-soft);
+      font-size: 0.72rem;
+    }
+
+    .compare-metric strong {
+      display: block;
+      overflow: hidden;
+      color: var(--ink);
+      font-family: "Consolas", monospace;
+      font-size: 0.88rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .thresholds {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .threshold {
+      padding: 14px;
+      background: #f7f9f7;
+      border-radius: 14px;
+    }
+
+    .threshold code {
+      color: var(--teal);
+      font-weight: 800;
+    }
+
+    .threshold strong {
+      display: block;
+      margin-top: 4px;
+      font-size: 0.82rem;
+    }
+
+    .threshold span {
+      display: block;
+      margin-top: 3px;
+      color: var(--ink-soft);
+      font-size: 0.72rem;
+    }
+
+    .model-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 13px;
+      margin-top: 20px;
+      padding: 16px 18px;
+      color: var(--ink-soft);
+      background: #eef3f5;
+      border-radius: 15px;
+      font-size: 0.84rem;
+    }
+
+    .model-note strong {
+      flex: 0 0 auto;
+      color: var(--navy);
+    }
+
+    .personal-understanding {
+      color: #c84738;
+      background: #fff8f5;
+      border-color: #efc1b8;
+    }
+
+    .personal-understanding .section-number {
+      color: #c84738;
+      background: #fee7e1;
+    }
+
+    .personal-understanding .section-heading h2,
+    .personal-understanding .section-heading p {
+      color: #c84738;
+    }
+
+    .understanding-content {
+      display: grid;
+      gap: 14px;
+    }
+
+    .understanding-block {
+      padding: 22px 24px;
+      color: #c84738;
+      background: #fffdfc;
+      border: 1px solid #efc1b8;
+      border-radius: 18px;
+    }
+
+    .understanding-block h3 {
+      margin: 0 0 12px;
+      color: #c84738;
+      font-size: 1.05rem;
+    }
+
+    .understanding-block p {
+      margin: 0;
+      color: #c84738;
+    }
+
+    .understanding-block p + p {
+      margin-top: 11px;
+    }
+
+    footer {
+      padding: 0 0 30px;
+      color: #71818a;
+      font-size: 0.78rem;
+      text-align: center;
+    }
+
+    @media (max-width: 960px) {
+      .identity-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .intro-grid,
+      .lab-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .compare-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .thresholds {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .shell {
+        width: min(100% - 20px, 1180px);
+      }
+
+      .hero {
+        margin-top: 10px;
+        border-radius: 25px;
+      }
+
+      .identity-grid {
+        grid-template-columns: 1fr;
+      }
+
+      section {
+        border-radius: 20px;
+      }
+
+      .section-heading {
+        gap: 12px;
+      }
+
+      .section-number {
+        flex-basis: 38px;
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+      }
+
+      .reasoning,
+      .compare-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .reason-card::after {
+        top: auto;
+        right: 50%;
+        bottom: -11px;
+        content: "↓";
+        transform: translateX(50%);
+      }
+
+      .convergence-strip {
+        grid-template-columns: 1fr;
+        text-align: center;
+      }
+
+      .convergence-strip .arrow {
+        transform: rotate(90deg);
+      }
+
+      .compare-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .thresholds {
+        grid-template-columns: 1fr;
+      }
+
+      #plot {
+        min-height: 310px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero shell">
+    <div class="hero-content">
+      <p class="eyebrow">高等数学 · 期末自主探索</p>
+      <h1>人工智能怎样寻找更好的结果？</h1>
+      <p class="hero-lead">
+        从一条抛物线出发，观察导数为人工智能提供调整方向，学习率又怎样影响它靠近最优结果的速度与稳定性。
+      </p>
+    </div>
+    <div class="identity-grid" aria-label="作品信息">
+      <div class="identity">
+        <span>班级</span>
+        <strong>生物医学工程3班</strong>
+      </div>
+      <div class="identity">
+        <span>姓名</span>
+        <strong>杨姝涵</strong>
+      </div>
+      <div class="identity">
+        <span>学号</span>
+        <strong>20262028330320</strong>
+      </div>
+      <div class="identity">
+        <span>选题</span>
+        <strong>人工智能怎样寻找更好的结果</strong>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section aria-labelledby="background-title">
+      <div class="section-heading">
+        <div class="section-number">01</div>
+        <div>
+          <h2 id="background-title">从一个简单模型开始</h2>
+          <p>把“寻找更好结果”转化为“让损失函数尽可能小”。</p>
+        </div>
+      </div>
+
+      <div class="intro-grid">
+        <div class="prose-card">
+          <h3>损失越小，结果越好</h3>
+          <p>
+            人工智能会根据当前参数进行预测。预测与目标之间的差距可以用“损失”表示；调整参数使损失变小，就是在寻找更好的结果。
+          </p>
+          <p>
+            本页把复杂模型简化为只有一个参数的问题。抛物线的最低点代表最好的参数，梯度下降根据导数的正负逐次调整参数。
+          </p>
+          <p>
+            这是一个展示优化思想的简化数学模型，不涉及真实数据和复杂神经网络。
+          </p>
+        </div>
+        <div class="formula-panel">
+          <h3>本页使用的模型</h3>
+          <div class="formula">
+            L(w) = (w − 3)²
+            <small>损失函数：w 越接近 3，损失越小</small>
+          </div>
+          <div class="formula">
+            w<sub>n+1</sub> = w<sub>n</sub> − ηL′(w<sub>n</sub>)
+            <small>梯度下降：沿导数相反的方向调整参数</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="lab-title">
+      <div class="section-heading">
+        <div class="section-number">02</div>
+        <div>
+          <h2 id="lab-title">动手实验：让参数走向最低点</h2>
+          <p>改变初始参数与学习率，观察每一次调整怎样改变损失。</p>
+        </div>
+      </div>
+
+      <div class="lab-layout">
+        <div class="plot-card">
+          <div class="card-topline">
+            <h3>损失函数图像</h3>
+            <div class="legend" aria-label="图例">
+              <span><i class="curve"></i>损失曲线</span>
+              <span><i class="trail"></i>调整轨迹</span>
+              <span><i class="best"></i>最优参数</span>
+            </div>
+          </div>
+          <div class="plot-wrap">
+            <svg id="plot" viewBox="0 0 720 430" role="img" aria-label="损失函数曲线与参数调整轨迹"></svg>
+          </div>
+          <p class="chart-note" id="chart-note">
+            参数点越接近金色最低点，损失越小。橙色轨迹记录了最近的调整过程。
+          </p>
+          <p class="plot-understanding">
+            我的理解：因只保留了三位小数，精确度不足，所以有些数据在操作台处看着已经是最佳了，但实际还差点
+          </p>
+        </div>
+
+        <div class="control-card">
+          <h3>实验控制台<span class="console-note">（数据均只保留三位小数）</span></h3>
+
+          <div class="slider-group">
+            <label class="slider-label" for="initialW">
+              <span>初始参数 w<sub>0</sub></span>
+              <output class="value-chip" id="initialWValue">0.000</output>
+            </label>
+            <input id="initialW" type="range" min="-2" max="8" step="0.1" value="0">
+            <div class="range-scale" aria-hidden="true"><span>−2</span><span>3</span><span>8</span></div>
+          </div>
+
+          <div class="slider-group">
+            <label class="slider-label" for="learningRate">
+              <span>学习率 η</span>
+              <output class="value-chip" id="learningRateValue">0.100</output>
+            </label>
+            <input id="learningRate" type="range" min="0" max="1.2" step="0.01" value="0.1">
+            <div class="range-scale" aria-hidden="true"><span>0</span><span>0.5</span><span>1.2</span></div>
+          </div>
+
+          <div class="preset-row" aria-label="学习率快捷选择">
+            <button class="preset active" type="button" data-rate="0.1" title="稳定收敛">η = 0.100</button>
+            <button class="preset" type="button" data-rate="0.5" title="一步到达">η = 0.500</button>
+            <button class="preset" type="button" data-rate="0.8" title="摆动收敛">η = 0.800</button>
+            <button class="preset" type="button" data-rate="1.0" title="等幅振荡">η = 1.000</button>
+            <button class="preset" type="button" data-rate="1.1" title="逐渐发散">η = 1.100</button>
+          </div>
+
+          <div class="button-row">
+            <button class="action warm" id="stepButton" type="button">单步调整</button>
+            <button class="action" id="runButton" type="button">自动运行</button>
+            <button class="action secondary" id="pauseButton" type="button" disabled>暂停</button>
+            <button class="action secondary" id="resetButton" type="button">重置</button>
+          </div>
+
+          <div class="status-box" id="statusBox" aria-live="polite">
+            <div class="status-title">
+              <span id="statusTitle">准备开始</span>
+              <span class="step-count" id="stepCount">第 0 步</span>
+            </div>
+            <p class="status-copy" id="statusCopy">点击“单步调整”，观察参数怎样向最低点移动。</p>
+          </div>
+
+          <div class="live-grid" aria-live="polite">
+            <div class="live-value">
+              <span>当前参数 w<sub>n</sub></span>
+              <strong id="currentW">0.000</strong>
+            </div>
+            <div class="live-value">
+              <span>当前损失 L(w<sub>n</sub>)</span>
+              <strong id="currentLoss">9.000</strong>
+            </div>
+            <div class="live-value">
+              <span>当前导数 L′(w<sub>n</sub>)</span>
+              <strong id="currentGradient">−6.000</strong>
+            </div>
+            <div class="live-value next">
+              <span>下一步参数 w<sub>n+1</sub></span>
+              <strong id="nextW">0.600</strong>
+            </div>
+          </div>
+
+          <div class="computation" id="computation">
+            w₁ = 0.000 − 0.100 × (−6.000) = 0.600
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="reason-title">
+      <div class="section-heading">
+        <div class="section-number">03</div>
+        <div>
+          <h2 id="reason-title">为什么向导数的反方向调整？</h2>
+          <p>导数说明变化方向，负号把“上升方向”变成“下降方向”。</p>
+        </div>
+      </div>
+
+      <div class="reasoning">
+        <article class="reason-card">
+          <div class="reason-index">1</div>
+          <h3>先看导数的正负</h3>
+          <p>
+            导数大于 0 时，参数增大会让损失上升；导数小于 0 时，参数增大会让损失下降。
+          </p>
+        </article>
+        <article class="reason-card">
+          <div class="reason-index">2</div>
+          <h3>确定调整方向</h3>
+          <p>
+            为了让损失变小，应向导数相反的方向调整参数。所以更新公式中使用“减去导数”。
+          </p>
+        </article>
+        <article class="reason-card">
+          <div class="reason-index">3</div>
+          <h3>学习率决定步长</h3>
+          <p>
+            学习率 η 决定一次移动多少。步长太小会让过程缓慢，步长过大可能越过最低点。
+          </p>
+        </article>
+      </div>
+
+      <div class="direction-readout" aria-live="polite">
+        <div class="direction-icon" id="directionIcon">→</div>
+        <div>
+          <strong id="directionTitle">当前导数为 −6.000：参数应当增大</strong>
+          <span id="directionCopy">因为 w &lt; 3，增大参数能够让损失下降。</span>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="compare-title">
+      <div class="section-heading">
+        <div class="section-number">04</div>
+        <div>
+          <h2 id="compare-title">比较实验：学习率不是越大越好</h2>
+          <p>从同一个初始参数出发，比较五种学习率的前六次调整。</p>
+        </div>
+      </div>
+
+      <div class="convergence-strip">
+        <div class="math">
+          w<sub>n+1</sub> − 3 = (1 − 2η)(w<sub>n</sub> − 3)
+          <small>用递推关系描述参数与最优值之间的距离</small>
+        </div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="math">
+          |1 − 2η| &lt; 1　⇒　0 &lt; η &lt; 1
+          <small>在这个简化模型中，学习率小于 1 才可能收敛</small>
+          <div class="red-annotation">
+            我的理解：第n+1步的损失与第n步的损失的比值，若其小于1才说明参数值与3的差在减小，损失在降低
+          </div>
+        </div>
+      </div>
+
+      <div class="compare-toolbar">
+        <p id="compareIntro">统一起点为 w₀ = 0.000，参数保留三位小数。</p>
+        <button class="compare-button" id="compareButton" type="button">重新运行对照实验</button>
+      </div>
+
+      <div class="compare-grid" id="compareGrid"></div>
+
+      <div class="thresholds" aria-label="不同学习率区间的特点">
+        <div class="threshold">
+          <code>0 &lt; η &lt; 0.5</code>
+          <strong>稳定靠近</strong>
+          <span>参数沿同一方向逐渐接近 3，通常较慢。</span>
+        </div>
+        <div class="threshold">
+          <code>η = 0.5</code>
+          <strong>一步到达</strong>
+          <span>对这个二次函数，下一步恰好到达最低点。</span>
+        </div>
+        <div class="threshold">
+          <code>0.5 &lt; η &lt; 1</code>
+          <strong>摆动收敛</strong>
+          <span>参数越过最低点，但摆动幅度逐渐减小。</span>
+        </div>
+        <div class="threshold">
+          <code>η ≥ 1</code>
+          <strong>不会正常收敛</strong>
+          <span>学习率为 1 时等幅振荡；大于 1 时逐渐发散。</span>
+        </div>
+      </div>
+
+      <div class="model-note">
+        <strong>模型边界</strong>
+        <span>
+          “η &lt; 1 才会收敛”只适用于本页的二次函数。一般人工智能模型的损失曲面更复杂，学习率的合适范围也不同，但“过小会慢、过大会振荡或发散”的基本思想仍然常见。
+        </span>
+      </div>
+    </section>
+
+    <section class="personal-understanding" aria-labelledby="personal-understanding-title">
+      <div class="section-heading">
+        <div class="section-number">05</div>
+        <div>
+          <h2 id="personal-understanding-title">个人理解</h2>
+          <p>结合本页实验，对具体发现、数学与应用的关系、疑问与局限的进一步思考。</p>
+        </div>
+      </div>
+
+      <div class="understanding-content">
+        <article class="understanding-block">
+          <h3>具体发现：</h3>
+          <p>
+            从图像上看，学习率越小，参数调整至最优参数的轨迹越接近损失函数的曲线本身，类似于说每一步走的小，这也说明训练过程慢，初始参数到最优参数没有走捷径；学习率越大，参数调整至最优参数的轨迹是震荡的，如果过大会导致其发散，一直训练不好，类似于每一步走的大，初始参数与目的地走远了。所以，总的来说，学习率不是越大或者越小越好，适中最重要。
+          </p>
+          <p>
+            特别地，当学习率为1的时候，参数对应的点在以最优参数点所在的垂直与X轴的直线左右两侧水平震荡，即纵坐标不变
+          </p>
+        </article>
+
+        <article class="understanding-block">
+          <h3>数学与应用的关系</h3>
+          <p>损失函数描述当前结果与目标之间的差距</p>
+          <p>
+            本页可以主要体现出导数对于训练模型，即降低损失的意义：导数的正负可以提示模型训练下一步是减小还是增大参数。
+          </p>
+          <p>
+            同时，我们还可以通过简单的计算，比如1−2η的绝对值，来大概判断出学习率的范围，减少工作量。
+          </p>
+          <p>
+            在很多医疗设备中也回涉及人工智能，但它们的训练与普通的人工智能的训练有区别，医学的样本量大，训练体量也会比较大
+          </p>
+        </article>
+
+        <article class="understanding-block">
+          <h3>疑问与局限</h3>
+          <p>
+            本页只用了一个很简单的二次函数来说明，以上的结论都只在本页的前提条件下成立。但在真正的人工智能模型中，函数往往很复杂，还是要具体问题具体分析。
+          </p>
+          <p>
+            比如：根据极值点与最值点的特性来看，极值点不一定为最值点，即导数为零的点不一定是最优参数，所以在真实的复杂的损失函数中，要注意区分
+          </p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="shell">
+    本页面使用 HTML、CSS、JavaScript 与 SVG 制作。全部计算在本地浏览器完成，无需联网。
+  </footer>
+
+  <script>
+    const OPTIMUM = 3;
+    const MAX_STEPS = 80;
+    const TOLERANCE = 0.0001;
+    const DIVERGENCE_LIMIT = 20;
+    const COMPARE_RATES = [0.1, 0.5, 0.8, 1, 1.1];
+
+    const state = {
+      w0: 0,
+      w: 0,
+      eta: 0.1,
+      n: 0,
+      history: [0],
+      running: false,
+      timer: null
+    };
+
+    const elements = {
+      initialW: document.querySelector("#initialW"),
+      initialWValue: document.querySelector("#initialWValue"),
+      learningRate: document.querySelector("#learningRate"),
+      learningRateValue: document.querySelector("#learningRateValue"),
+      stepButton: document.querySelector("#stepButton"),
+      runButton: document.querySelector("#runButton"),
+      pauseButton: document.querySelector("#pauseButton"),
+      resetButton: document.querySelector("#resetButton"),
+      statusBox: document.querySelector("#statusBox"),
+      statusTitle: document.querySelector("#statusTitle"),
+      statusCopy: document.querySelector("#statusCopy"),
+      stepCount: document.querySelector("#stepCount"),
+      currentW: document.querySelector("#currentW"),
+      currentLoss: document.querySelector("#currentLoss"),
+      currentGradient: document.querySelector("#currentGradient"),
+      nextW: document.querySelector("#nextW"),
+      computation: document.querySelector("#computation"),
+      directionIcon: document.querySelector("#directionIcon"),
+      directionTitle: document.querySelector("#directionTitle"),
+      directionCopy: document.querySelector("#directionCopy"),
+      chartNote: document.querySelector("#chart-note"),
+      plot: document.querySelector("#plot"),
+      compareGrid: document.querySelector("#compareGrid"),
+      compareIntro: document.querySelector("#compareIntro"),
+      compareButton: document.querySelector("#compareButton"),
+      presets: [...document.querySelectorAll(".preset")]
+    };
+
+    function loss(w) {
+      return (w - OPTIMUM) ** 2;
+    }
+
+    function gradient(w) {
+      return 2 * (w - OPTIMUM);
+    }
+
+    function nextParameter(w, eta) {
+      return w - eta * gradient(w);
+    }
+
+    function cleanNumber(value) {
+      return Math.abs(value) < 1e-10 ? 0 : value;
+    }
+
+    function formatNumber(value, digits = 3) {
+      const safe = cleanNumber(value);
+      if (Math.abs(safe) >= 10000) {
+        return safe.toExponential(1);
+      }
+      return safe.toFixed(digits);
+    }
+
+    function formatRate(rate) {
+      return rate.toFixed(3);
+    }
+
+    function isTerminal() {
+      return (
+        Math.abs(state.w - OPTIMUM) < TOLERANCE ||
+        Math.abs(state.w - OPTIMUM) > DIVERGENCE_LIMIT ||
+        state.n >= MAX_STEPS
+      );
+    }
+
+    function addStep() {
+      if (isTerminal()) {
+        stopRunning();
+        return false;
+      }
+
+      state.w = nextParameter(state.w, state.eta);
+      state.n += 1;
+      state.history.push(state.w);
+      updateAll();
+
+      if (isTerminal()) {
+        stopRunning();
+      }
+      return true;
+    }
+
+    function resetExperiment() {
+      stopRunning();
+      state.w = state.w0;
+      state.n = 0;
+      state.history = [state.w0];
+      updateAll();
+    }
+
+    function startRunning() {
+      if (state.running) {
+        return;
+      }
+      if (isTerminal()) {
+        resetExperiment();
+      }
+      state.running = true;
+      elements.runButton.disabled = true;
+      elements.pauseButton.disabled = false;
+      state.timer = window.setInterval(addStep, 560);
+    }
+
+    function stopRunning() {
+      state.running = false;
+      window.clearInterval(state.timer);
+      state.timer = null;
+      elements.runButton.disabled = false;
+      elements.pauseButton.disabled = true;
+    }
+
+    function getStatus() {
+      const distance = Math.abs(state.w - OPTIMUM);
+
+      if (distance < TOLERANCE) {
+        return {
+          title: "已经到达最低点",
+          copy: `参数与 3 的差距小于 ${TOLERANCE}，损失接近 0。`,
+          tone: ""
+        };
+      }
+      if (distance > DIVERGENCE_LIMIT) {
+        return {
+          title: "正在远离最低点",
+          copy: "学习率过大，每次调整都越过最低点，而且摆动幅度越来越大。",
+          tone: "danger"
+        };
+      }
+      if (state.n >= MAX_STEPS) {
+        return {
+          title: "达到迭代上限",
+          copy: "已运行 80 步。等幅振荡或过小步长都可能需要更多轮。",
+          tone: "neutral"
+        };
+      }
+      if (Math.abs(state.eta) < 1e-9) {
+        return {
+          title: "参数没有变化",
+          copy: "学习率为 0，导数虽然不为 0，但每一步的调整量都是 0。",
+          tone: "neutral"
+        };
+      }
+      if (state.eta > 1.0001) {
+        return {
+          title: "摆动幅度正在增大",
+          copy: "学习率大于 1，本次调整越过最低点后还会摆得更远。",
+          tone: "danger"
+        };
+      }
+      if (Math.abs(state.eta - 1) < 0.0001) {
+        return {
+          title: "在最低点两侧等幅振荡",
+          copy: "每步都摆到对称位置，参数不会继续靠近 3。",
+          tone: "warning"
+        };
+      }
+      if (state.eta > 0.5) {
+        return {
+          title: "左右摆动，但逐渐接近",
+          copy: "参数会越过最低点，不过每一步与 3 的距离都在缩小。",
+          tone: "warning"
+        };
+      }
+      if (Math.abs(state.eta - 0.5) < 0.0001) {
+        const nextDistance = Math.abs(nextParameter(state.w, state.eta) - OPTIMUM);
+        if (nextDistance < TOLERANCE) {
+          return {
+            title: "下一步将直接到达最低点",
+            copy: "对这个二次函数，η = 0.5 时一次更新就能到达最优参数。",
+            tone: ""
+          };
+        }
+      }
+      return {
+        title: "稳定地靠近最低点",
+        copy: "参数沿着同一方向逐步接近 3，每一步损失都在下降。",
+        tone: ""
+      };
+    }
+
+    function renderLiveValues() {
+      const currentGradient = gradient(state.w);
+      const next = nextParameter(state.w, state.eta);
+
+      elements.currentW.textContent = formatNumber(state.w);
+      elements.currentLoss.textContent = formatNumber(loss(state.w));
+      elements.currentGradient.textContent = formatNumber(currentGradient);
+      elements.nextW.textContent = formatNumber(next);
+      elements.stepCount.textContent = `第 ${state.n} 步`;
+      elements.computation.textContent =
+        `w${toSubscript(state.n + 1)} = ${formatNumber(state.w)} − ${formatNumber(state.eta)} × (${formatNumber(currentGradient)}) = ${formatNumber(next)}`;
+
+      const status = getStatus();
+      elements.statusTitle.textContent = status.title;
+      elements.statusCopy.textContent = status.copy;
+      elements.statusBox.className = `status-box ${status.tone}`.trim();
+
+      if (Math.abs(currentGradient) < 1e-9) {
+        elements.directionIcon.textContent = "●";
+        elements.directionTitle.textContent = "当前导数为 0：已经位于最低点";
+        elements.directionCopy.textContent = "最低点处切线水平，参数不再需要调整。";
+      } else if (currentGradient > 0) {
+        elements.directionIcon.textContent = "←";
+        elements.directionTitle.textContent = `当前导数为 ${formatNumber(currentGradient)}：参数应当减小`;
+        elements.directionCopy.textContent = "因为 w > 3，增大参数会让损失上升，所以向左侧调整。";
+      } else {
+        elements.directionIcon.textContent = "→";
+        elements.directionTitle.textContent = `当前导数为 ${formatNumber(currentGradient)}：参数应当增大`;
+        elements.directionCopy.textContent = "因为 w < 3，增大参数能够让损失下降。";
+      }
+    }
+
+    function toSubscript(number) {
+      const map = {
+        "0": "₀", "1": "₁", "2": "₂", "3": "₃", "4": "₄",
+        "5": "₅", "6": "₆", "7": "₇", "8": "₈", "9": "₉"
+      };
+      return String(number).split("").map(char => map[char] || char).join("");
+    }
+
+    function renderPlot() {
+      const next = nextParameter(state.w, state.eta);
+      const values = [...state.history, next];
+      let minW = Math.min(-1, ...values);
+      let maxW = Math.max(7, ...values);
+
+      const padW = Math.max(0.5, (maxW - minW) * 0.08);
+      minW = Math.floor(minW - padW);
+      maxW = Math.ceil(maxW + padW);
+
+      const maxDistance = Math.max(
+        ...values.map(value => Math.abs(value - OPTIMUM)),
+        Math.abs(state.w - OPTIMUM)
+      );
+      const maxLoss = Math.max(16, maxDistance ** 2 * 1.08);
+
+      const width = 720;
+      const height = 430;
+      const margin = { top: 34, right: 30, bottom: 58, left: 66 };
+      const plotLeft = margin.left;
+      const plotRight = width - margin.right;
+      const plotTop = margin.top;
+      const plotBottom = height - margin.bottom;
+      const plotWidth = plotRight - plotLeft;
+      const plotHeight = plotBottom - plotTop;
+
+      const xScale = w => plotLeft + ((w - minW) / (maxW - minW)) * plotWidth;
+      const yScale = y => plotBottom - (y / maxLoss) * plotHeight;
+
+      const xTicks = 6;
+      const yTicks = 4;
+      let grid = "";
+
+      for (let i = 0; i <= xTicks; i += 1) {
+        const value = minW + ((maxW - minW) * i) / xTicks;
+        const x = xScale(value);
+        grid += `
+          <line x1="${x}" y1="${plotTop}" x2="${x}" y2="${plotBottom}"
+                stroke="#dce4e0" stroke-width="1" stroke-dasharray="4 6"/>
+          <text x="${x}" y="${plotBottom + 23}" text-anchor="middle"
+                fill="#73848c" font-size="12">${formatNumber(value)}</text>
+        `;
+      }
+
+      for (let i = 0; i <= yTicks; i += 1) {
+        const value = (maxLoss * i) / yTicks;
+        const y = yScale(value);
+        grid += `
+          <line x1="${plotLeft}" y1="${y}" x2="${plotRight}" y2="${y}"
+                stroke="#dce4e0" stroke-width="1" stroke-dasharray="4 6"/>
+          <text x="${plotLeft - 12}" y="${y + 4}" text-anchor="end"
+                fill="#73848c" font-size="12">${formatNumber(value)}</text>
+        `;
+      }
+
+      const curvePoints = [];
+      const samples = 180;
+      for (let i = 0; i <= samples; i += 1) {
+        const w = minW + ((maxW - minW) * i) / samples;
+        curvePoints.push(`${xScale(w).toFixed(2)},${yScale(loss(w)).toFixed(2)}`);
+      }
+
+      const trailPoints = state.history.map(
+        w => `${xScale(w).toFixed(2)},${yScale(loss(w)).toFixed(2)}`
+      ).join(" ");
+
+      const historyDots = state.history.slice(0, -1).slice(-24).map((w, index, visible) => {
+        const opacity = 0.18 + (0.5 * (index + 1)) / Math.max(1, visible.length);
+        return `
+          <circle cx="${xScale(w)}" cy="${yScale(loss(w))}" r="4"
+                  fill="#e8792e" opacity="${opacity}"/>
+        `;
+      }).join("");
+
+      const currentX = xScale(state.w);
+      const currentY = yScale(loss(state.w));
+      const nextX = xScale(next);
+      const arrowY = Math.max(plotTop + 14, currentY - 30);
+      const arrowStart = currentX + Math.sign(nextX - currentX) * 8;
+      const arrowEnd = nextX - Math.sign(nextX - currentX) * 8;
+      const arrowMid = (currentX + nextX) / 2;
+      const hasVisibleMove = Math.abs(nextX - currentX) > 16;
+
+      elements.plot.innerHTML = `
+        <defs>
+          <marker id="arrowHead" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+            <path d="M0,0 L9,4.5 L0,9 Z" fill="#e8792e"/>
+          </marker>
+          <filter id="pointGlow" x="-80%" y="-80%" width="260%" height="260%">
+            <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#173b54" flood-opacity="0.24"/>
+          </filter>
+        </defs>
+
+        <g aria-hidden="true">${grid}</g>
+
+        <line x1="${plotLeft}" y1="${plotBottom}" x2="${plotRight}" y2="${plotBottom}"
+              stroke="#71848e" stroke-width="1.5"/>
+        <line x1="${plotLeft}" y1="${plotTop}" x2="${plotLeft}" y2="${plotBottom}"
+              stroke="#71848e" stroke-width="1.5"/>
+
+        <text x="${(plotLeft + plotRight) / 2}" y="${height - 13}" text-anchor="middle"
+              fill="#526572" font-size="13" font-weight="700">参数 w</text>
+        <text x="20" y="${(plotTop + plotBottom) / 2}" text-anchor="middle"
+              fill="#526572" font-size="13" font-weight="700"
+              transform="rotate(-90 20 ${(plotTop + plotBottom) / 2})">损失 L</text>
+
+        <polyline points="${curvePoints.join(" ")}" fill="none" stroke="#177d76"
+                  stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <circle cx="${xScale(OPTIMUM)}" cy="${yScale(0)}" r="7"
+                fill="#f4c552" stroke="#9b6a0a" stroke-width="2"/>
+        <text x="${xScale(OPTIMUM)}" y="${Math.max(plotTop + 15, yScale(0) - 13)}"
+              text-anchor="middle" fill="#7f5a13" font-size="12" font-weight="700">
+          最优参数 w = 3
+        </text>
+
+        <polyline points="${trailPoints}" fill="none" stroke="#e8792e" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>
+        ${historyDots}
+
+        ${hasVisibleMove ? `
+          <line x1="${arrowStart}" y1="${arrowY}" x2="${arrowEnd}" y2="${arrowY}"
+                stroke="#e8792e" stroke-width="2.5" marker-end="url(#arrowHead)"/>
+          <text x="${arrowMid}" y="${Math.max(plotTop + 10, arrowY - 8)}"
+                text-anchor="middle" fill="#b45618" font-size="11" font-weight="700">
+            下一步调整
+          </text>
+        ` : ""}
+
+        <circle cx="${currentX}" cy="${currentY}" r="10"
+                fill="#173b54" stroke="white" stroke-width="4" filter="url(#pointGlow)"/>
+        <circle cx="${currentX}" cy="${currentY}" r="3.5" fill="#f4c552"/>
+      `;
+
+      elements.plot.setAttribute(
+        "aria-label",
+        `损失函数曲线。当前参数 ${formatNumber(state.w)}，当前损失 ${formatNumber(loss(state.w))}，下一步参数 ${formatNumber(next)}。`
+      );
+
+      if (Math.abs(state.w - OPTIMUM) < TOLERANCE) {
+        elements.chartNote.textContent =
+          "当前参数点已经到达金色最低点，导数为 0，损失也接近 0。";
+      } else if (Math.abs(state.eta - 1) < 0.0001) {
+        elements.chartNote.textContent =
+          "当前轨迹会在最低点两侧来回移动，并且每次摆动幅度相同。";
+      } else if (state.eta > 1.0001) {
+        elements.chartNote.textContent =
+          "坐标范围会随着发散自动扩大：参数每一步都比上一步离最低点更远。";
+      } else {
+        elements.chartNote.textContent =
+          "参数点越接近金色最低点，损失越小。橙色轨迹记录了最近的调整过程。";
+      }
+    }
+
+    function getComparisonResult(rate, start, steps = 6) {
+      const sequence = [start];
+      let w = start;
+
+      for (let i = 0; i < steps; i += 1) {
+        w = nextParameter(w, rate);
+        sequence.push(w);
+      }
+
+      let title;
+      let tone;
+
+      if (Math.abs(rate) < 1e-9) {
+        title = "不移动";
+        tone = "neutral";
+      } else if (rate < 0.5 - 0.0001) {
+        title = "稳定靠近";
+        tone = "";
+      } else if (Math.abs(rate - 0.5) < 0.0001) {
+        title = "一步到达";
+        tone = "";
+      } else if (rate < 1 - 0.0001) {
+        title = "摆动收敛";
+        tone = "warning";
+      } else if (Math.abs(rate - 1) < 0.0001) {
+        title = "等幅振荡";
+        tone = "warning";
+      } else {
+        title = "逐渐发散";
+        tone = "danger";
+      }
+
+      return {
+        rate,
+        title,
+        tone,
+        sequence,
+        finalW: w,
+        finalLoss: loss(w)
+      };
+    }
+
+    function renderComparison(replay = false) {
+      const results = COMPARE_RATES.map(rate =>
+        getComparisonResult(rate, state.w0)
+      );
+
+      elements.compareIntro.textContent =
+        `统一起点为 w₀ = ${formatNumber(state.w0)}，参数保留三位小数。`;
+
+      elements.compareGrid.innerHTML = results.map((result, index) => `
+        <article class="compare-card ${result.tone} ${replay ? "replay" : ""}"
+                 style="--delay: ${index}">
+          <div class="compare-rate">
+            <strong>η = ${formatRate(result.rate)}</strong>
+            <span class="mini-badge">${result.title}</span>
+          </div>
+          <div class="mini-sequence">
+            ${result.sequence.map(value => formatNumber(value)).join(" → ")}
+          </div>
+          <div class="compare-metric">
+            第 6 步后的参数
+            <strong>w₆ = ${formatNumber(result.finalW)}</strong>
+          </div>
+          <div class="compare-metric">
+            此时损失
+            <strong>L = ${formatNumber(result.finalLoss)}</strong>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function syncPresetButtons() {
+      elements.presets.forEach(button => {
+        const rate = Number(button.dataset.rate);
+        button.classList.toggle("active", Math.abs(rate - state.eta) < 0.005);
+      });
+    }
+
+    function updateAll() {
+      elements.initialWValue.textContent = formatNumber(state.w0);
+      elements.learningRateValue.textContent = formatNumber(state.eta);
+      syncPresetButtons();
+      renderLiveValues();
+      renderPlot();
+      renderComparison();
+    }
+
+    elements.initialW.addEventListener("input", event => {
+      state.w0 = Number(event.target.value);
+      resetExperiment();
+    });
+
+    elements.learningRate.addEventListener("input", event => {
+      state.eta = Number(event.target.value);
+      resetExperiment();
+    });
+
+    elements.presets.forEach(button => {
+      button.addEventListener("click", () => {
+        state.eta = Number(button.dataset.rate);
+        elements.learningRate.value = String(state.eta);
+        resetExperiment();
+      });
+    });
+
+    elements.stepButton.addEventListener("click", () => {
+      stopRunning();
+      addStep();
+    });
+
+    elements.runButton.addEventListener("click", startRunning);
+    elements.pauseButton.addEventListener("click", stopRunning);
+    elements.resetButton.addEventListener("click", resetExperiment);
+
+    elements.compareButton.addEventListener("click", () => {
+      renderComparison(true);
+    });
+
+    window.addEventListener("beforeunload", stopRunning);
+
+    updateAll();
+  </script>
+</body>
+</html>
